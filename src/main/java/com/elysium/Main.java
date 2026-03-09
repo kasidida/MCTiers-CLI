@@ -37,9 +37,21 @@ public class Main {
                     .build();
 
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+
+            if (response.statusCode() != 200 || response.body().contains("Player not found")) {
+                System.out.println("Player '" + name + "' not found.\n");
+                return;
+            }
+
             JSONObject json = new JSONObject(response.body());
 
             printPlayerInfo(json);
+
+            if (!json.has("rankings") || json.getJSONObject("rankings").isEmpty()) {
+                System.out.println("Player '" + name + "' isn't tested in any gamemode.\n");
+                return;
+            }
+
             printRankings(json.getJSONObject("rankings"));
 
         } catch (URISyntaxException | IOException | InterruptedException e) {
@@ -68,12 +80,10 @@ public class Main {
         for (String gamemode : rankings.keySet()) {
             JSONObject mode = rankings.getJSONObject(gamemode);
 
-            // Current tier
             int tier = mode.optInt("tier", 0);
             int pos = mode.optInt("pos", 0);
             String tierPos = (pos == 1) ? "LT" : "HT";
 
-            // Peak tier
             int peakTier = mode.optInt("peak_tier", 0);
             int peakPos = mode.optInt("peak_pos", 0);
             String peakTierPos = (peakPos == 1) ? "LT" : "HT";
